@@ -19,6 +19,7 @@ from .types.message import Message
 from .types.media import File
 from .types.misc import MessageId, WebhookInfo
 from .types.update import Update
+from .types.forum_topic import ForumTopic
 
 from dataclasses import dataclass
 
@@ -37,6 +38,7 @@ RESULT_REGISTRY = {
     "getChat": ResultSpec(ChatFullInfo),
     "getChatMember": ResultSpec(ChatMember),
     "getChatAdministrators": ResultSpec(ChatMember, is_list=True),
+    "createForumTopic": ResultSpec(ForumTopic),
 
     # Updates
     "getUpdates": ResultSpec(Update, is_list=True),
