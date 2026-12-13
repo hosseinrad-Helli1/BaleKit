@@ -99,6 +99,65 @@ def _convert_value(value: Any, target_type: Any) -> Any:
     return value
 
 
+
+def _matches_type(value: Any, target_type: Any) -> bool:
+    """Check that a converted value matches its declared model annotation."""
+
+    if target_type is Any or target_type is object:
+        return True
+
+    if target_type is None or target_type is type(None):
+        return value is None
+
+    origin = get_origin(target_type)
+    args = get_args(target_type)
+
+    if origin in (Union, UnionType):
+        return any(_matches_type(value, option) for option in args)
+
+    if origin is list:
+        item_type = args[0] if args else Any
+        return isinstance(value, list) and all(
+            _matches_type(item, item_type) for item in value
+        )
+
+    if origin is tuple:
+        if not isinstance(value, tuple):
+            return False
+        if len(args) == 2 and args[1] is Ellipsis:
+            return all(_matches_type(item, args[0]) for item in value)
+        return len(value) == len(args) and all(
+            _matches_type(item, item_type)
+            for item, item_type in zip(value, args)
+        )
+
+    if origin is dict or (
+        isinstance(origin, type) and issubclass(origin, Mapping)
+    ):
+        if not isinstance(value, Mapping):
+            return False
+        key_type, value_type = args if len(args) == 2 else (Any, Any)
+        return all(
+            _matches_type(key, key_type)
+            and _matches_type(item, value_type)
+            for key, item in value.items()
+        )
+
+    if target_type is bool:
+        return type(value) is bool
+    if target_type is int:
+        return type(value) is int
+    if target_type is float:
+        return type(value) in (int, float)
+    if target_type is str:
+        return isinstance(value, str)
+
+    if isinstance(target_type, type):
+        return isinstance(value, target_type)
+
+    # Unknown typing constructs are left permissive for forward compatibility.
+    return True
+
 def _serialize_value(value: Any) -> Any:
     """Convert Python models and nested collections into JSON-compatible data."""
 
@@ -177,7 +236,12 @@ class TelegramObject:
 
             if python_name in allowed_fields:
                 target_type = hints.get(python_name, Any)
-                values[python_name] = _convert_value(value, target_type)
+                converted = _convert_value(value, target_type)
+                if not _matches_type(converted, target_type):
+                    raise TypeError(
+                        f"Invalid value for {cls.__name__}.{python_name}."
+                    )
+                values[python_name] = converted
             else:
                 extra_data[key] = value
 
