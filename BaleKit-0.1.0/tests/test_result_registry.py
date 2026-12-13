@@ -197,3 +197,19 @@ def test_result_registry_is_case_insensitive(method):
 def test_invalid_primitive_result_type(method, result):
     with pytest.raises(BaleResponseError):
         BaleClient._convert_result(method, result)
+
+
+@pytest.mark.parametrize(
+    "result",
+    [
+        {"message_id": 10, "date": 1700000000, "chat": None},
+        {
+            "message_id": True,
+            "date": 1700000000,
+            "chat": {"id": 123, "type": "private"},
+        },
+    ],
+)
+def test_message_result_rejects_invalid_nested_field_types(result):
+    with pytest.raises(BaleResponseError):
+        BaleClient._convert_result("sendMessage", result)
