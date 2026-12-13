@@ -1,3 +1,5 @@
+import pytest
+
 
 from balekit.types import (
     Update,
@@ -88,3 +90,19 @@ def test_update_serialization():
 
     assert result["callback_query"]["from"]["id"] == 456
     assert "from_user" not in result["callback_query"]
+
+
+def test_update_rejects_multiple_event_payloads():
+    with pytest.raises(ValueError, match="at most one"):
+        Update(
+            update_id=1,
+            message=Message(
+                message_id=1,
+                date=1700000000,
+                chat={"id": 123, "type": "private"},
+            ),
+            callback_query=CallbackQuery(
+                id="callback",
+                from_user={"id": 456, "first_name": "Ali"},
+            ),
+        )
