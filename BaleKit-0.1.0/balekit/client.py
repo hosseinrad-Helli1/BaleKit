@@ -434,15 +434,30 @@ class BaleClient:
                 )
 
             if payload["ok"] is False:
+                error_code = payload.get("error_code")
+                if type(error_code) is not int:
+                    raise BaleResponseError(
+                        "Bale returned an API error without a valid integer error_code."
+                    )
+
+                description = payload.get("description")
+                if description is None:
+                    description = "Unknown API error"
+                elif not isinstance(description, str):
+                    raise BaleResponseError(
+                        "Bale returned an API error with an invalid description."
+                    )
+
+                parameters = payload.get("parameters")
+                if parameters is not None and not isinstance(parameters, Mapping):
+                    raise BaleResponseError(
+                        "Bale returned API error parameters in an invalid format."
+                    )
+
                 raise BaleAPIError(
-                    description=str(
-                        payload.get(
-                            "description",
-                            "Unknown API error"
-                        )
-                    ),
-                    error_code=payload.get("error_code"),
-                    parameters=payload.get("parameters"),
+                    description=description,
+                    error_code=error_code,
+                    parameters=dict(parameters) if parameters is not None else None,
                     method=method,
                 )
 
@@ -452,7 +467,12 @@ class BaleClient:
                     "with a successful API payload."
                 )
 
-            result = payload.get("result")
+            if "result" not in payload:
+                raise BaleResponseError(
+                    "Bale returned a successful response without a result field."
+                )
+
+            result = payload["result"]
 
             return self._convert_result(method, result)
 
