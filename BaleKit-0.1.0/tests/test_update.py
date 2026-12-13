@@ -37,6 +37,7 @@ def test_update_callback_conversion():
             "id": "callback_123",
             "from": {
                 "id": 456,
+                "is_bot": False,
                 "first_name": "Ali"
             },
             "data": "button_1"
@@ -57,6 +58,7 @@ def test_update_pre_checkout_conversion():
             "id": "payment_123",
             "from": {
                 "id": 456,
+                "is_bot": False,
                 "first_name": "Ali"
             },
             "currency": "IRR",
@@ -79,6 +81,7 @@ def test_update_serialization():
             "id": "callback_123",
             "from": {
                 "id": 456,
+                "is_bot": False,
                 "first_name": "Ali"
             },
             "data": "button_1"
