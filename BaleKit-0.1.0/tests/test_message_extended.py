@@ -5,6 +5,7 @@ from balekit.types import (
     Invoice,
     SuccessfulPayment,
     WebAppData,
+    ForumTopicCreated,
 )
 
 
@@ -121,3 +122,31 @@ def test_message_with_web_app_data():
 
     assert isinstance(message.web_app_data, WebAppData)
     assert message.web_app_data.data == "hello"
+
+
+
+def test_message_with_forum_topic_fields():
+    message = Message.from_dict({
+        "message_id": 14,
+        "date": 1700000000,
+        "chat": {
+            "id": 123,
+            "type": "group",
+        },
+        "message_thread_id": 321,
+        "forum_topic_created": {
+            "name": "پشتیبانی",
+            "icon_color": 7322096,
+        },
+    })
+
+    assert message.message_thread_id == 321
+    assert isinstance(message.forum_topic_created, ForumTopicCreated)
+    assert message.forum_topic_created.extra_data == {
+        "name": "پشتیبانی",
+        "icon_color": 7322096,
+    }
+    assert message.to_dict()["forum_topic_created"] == {
+        "name": "پشتیبانی",
+        "icon_color": 7322096,
+    }
