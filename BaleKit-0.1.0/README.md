@@ -105,6 +105,12 @@ await bot.delete_webhook()
 
 BaleKit does not run an HTTP server for webhook delivery yet; the application must provide the HTTPS endpoint and pass received update JSON to its own handlers.
 
+## Mini App security
+
+- Treat values received from a Mini App as untrusted input. Validate the raw `Bale.WebApp.initData` on your server using the HMAC procedure in Bale's official documentation before relying on its identity data.
+- Do not treat a phone number returned directly to the Mini App's `requestContact` callback as verified. For the bot-side contact update, verify that `contact.user_id == from.id` before storing or relying on the phone number.
+- BaleKit currently models bot-side Mini App data; it does not implement the browser-side JavaScript SDK or an `initData` verification helper.
+
 ## Current implementation status
 
 - [x] Async HTTP client, GET/POST, JSON and multipart upload foundation
