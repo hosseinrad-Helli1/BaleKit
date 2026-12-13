@@ -1,3 +1,5 @@
+import pytest
+
 
 from balekit.types import (
     User,
@@ -193,3 +195,12 @@ def test_user_current_bot_capability_fields():
     assert user.has_topics_enabled is True
     assert user.allows_users_to_create_topics is False
     assert user.to_dict()["has_topics_enabled"] is True
+
+
+
+def test_user_requires_documented_identity_fields():
+    with pytest.raises(TypeError):
+        User.from_dict({
+            "id": 123,
+            "first_name": "TestBot",
+        })
