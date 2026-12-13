@@ -31,7 +31,7 @@ def test_from_field_serialization():
         message_id=10,
         date=1700000000,
         chat=Chat(id=123, type="private"),
-        from_user=User(id=456, first_name="Ali")
+        from_user=User(id=456, is_bot=False, first_name="Ali")
     )
 
     result = message.to_dict()
