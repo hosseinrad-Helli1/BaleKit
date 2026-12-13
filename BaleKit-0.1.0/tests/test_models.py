@@ -69,19 +69,12 @@ def test_message_entity():
     assert entity.length == 6
 
 
-from enum import Enum
-
 from balekit.types import (
-    TelegramObject,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     CallbackQuery,
 )
 
-
-class TestStatus(Enum):
-    ACTIVE = "active"
-    INACTIVE = "inactive"
 
 
 def test_to_dict():
