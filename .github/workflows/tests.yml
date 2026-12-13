@@ -29,3 +29,7 @@ jobs:
       - name: Run tests
         working-directory: BaleKit-0.1.0
         run: python -m pytest -q
+
+      - name: Build wheel
+        working-directory: BaleKit-0.1.0
+        run: python -m pip wheel . --no-deps --wheel-dir dist
