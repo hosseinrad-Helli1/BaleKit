@@ -81,7 +81,7 @@ async def test_polling_retries_network_errors(monkeypatch):
     async def fake_sleep(delay):
         sleep_calls.append(delay)
 
-    monkeypatch.setattr("balekit.polling.asyncio.sleep", fake_sleep)
+    monkeypatch.setattr(asyncio, "sleep", fake_sleep)
 
     updates = polling(client, retry_delay=0.25, timeout=0)
     update = await anext(updates)
