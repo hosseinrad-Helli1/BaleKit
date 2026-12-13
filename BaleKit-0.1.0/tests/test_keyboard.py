@@ -1,3 +1,5 @@
+import pytest
+
 
 from balekit.types import (
     WebAppInfo,
@@ -174,3 +176,23 @@ def test_keyboard_serialization():
 
     assert result["inline_keyboard"][0][0]["text"] == "سایت"
     assert result["inline_keyboard"][0][0]["url"] == "https://example.com"
+
+
+def test_inline_keyboard_button_rejects_multiple_actions():
+    with pytest.raises(ValueError, match="only one"):
+        InlineKeyboardButton(
+            text="Click",
+            url="https://example.com",
+            callback_data="click",
+        )
+
+
+@pytest.mark.parametrize("callback_data", ["", "x" * 65, "سلام" * 17])
+def test_inline_keyboard_button_rejects_invalid_callback_data_size(callback_data):
+    with pytest.raises(ValueError, match="UTF-8 bytes"):
+        InlineKeyboardButton(text="Click", callback_data=callback_data)
+
+
+def test_copy_text_button_rejects_invalid_length():
+    with pytest.raises(ValueError, match="1 to 256"):
+        CopyTextButton(text="")
