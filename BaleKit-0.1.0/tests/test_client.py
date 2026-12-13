@@ -61,11 +61,20 @@ async def test_business_endpoint():
 
     async def handler(request):
         seen["url"] = str(request.url)
-        return httpx.Response(200, json={"ok": True, "result": True})
+        return httpx.Response(200, json={
+            "ok": True,
+            "result": {
+                "message_id": 8,
+                "date": 1700000000,
+                "chat": {"id": 1, "type": "private"},
+                "text": "hi",
+            },
+        })
 
     http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
     client = BaleClient("token", http_client=http)
-    assert await client.call("sendMessage", {"chat_id": 1, "text": "hi"}, business=True)
+    message = await client.call("sendMessage", {"chat_id": 1, "text": "hi"}, business=True)
+    assert message.message_id == 8
     assert "/business/bot" in seen["url"]
     await http.aclose()
 
@@ -187,4 +196,129 @@ async def test_get_file_bytes_transport_error_is_network_error():
     with pytest.raises(BaleNetworkError, match="offline"):
         await client.get_file_bytes("documents/file.pdf")
 
+    await http.aclose()
+
+
+
+@pytest.mark.asyncio
+async def test_get_query_serializes_nested_values_and_omits_none():
+    import json
+
+    seen = {}
+
+    async def handler(request):
+        seen["params"] = request.url.params
+        return httpx.Response(200, json={"ok": True, "result": True})
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    client = BaleClient("token", http_client=http)
+
+    result = await client.call(
+        "testMethod",
+        {
+            "reply_markup": {"inline_keyboard": [[{"text": "بزن", "callback_data": "x"}]]},
+            "disable_notification": False,
+            "optional": None,
+        },
+        http_method="GET",
+    )
+
+    assert result is True
+    assert json.loads(seen["params"]["reply_markup"])["inline_keyboard"][0][0]["callback_data"] == "x"
+    assert seen["params"]["disable_notification"] == "false"
+    assert "optional" not in seen["params"]
+    await http.aclose()
+
+
+@pytest.mark.asyncio
+async def test_delete_message_returns_boolean():
+    async def handler(request):
+        return httpx.Response(200, json={"ok": True, "result": True})
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    client = BaleClient("token", http_client=http)
+
+    assert await client.delete_message(chat_id=1, message_id=2) is True
+    await http.aclose()
+
+
+@pytest.mark.asyncio
+async def test_business_api_rejects_multipart_upload():
+    from balekit import InputFile
+
+    async def handler(request):
+        raise AssertionError("The request must be rejected before transport.")
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    client = BaleClient("token", http_client=http)
+
+    with pytest.raises(ValueError, match="does not support multipart"):
+        await client.send_photo(
+            chat_id=1,
+            photo=InputFile(b"image-bytes"),
+            business=True,
+        )
+
+    await http.aclose()
+
+
+@pytest.mark.asyncio
+async def test_business_api_rejects_media_url():
+    async def handler(request):
+        raise AssertionError("The request must be rejected before transport.")
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    client = BaleClient("token", http_client=http)
+
+    with pytest.raises(ValueError, match="file_id only"):
+        await client.send_photo(
+            chat_id=1,
+            photo="https://example.com/image.jpg",
+            business=True,
+        )
+
+    await http.aclose()
+
+
+@pytest.mark.asyncio
+async def test_business_api_rejects_unsupported_method():
+    async def handler(request):
+        raise AssertionError("The request must be rejected before transport.")
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    client = BaleClient("token", http_client=http)
+
+    with pytest.raises(ValueError, match="not documented"):
+        await client.get_chat(chat_id=1, business=True)
+
+    await http.aclose()
+
+
+@pytest.mark.asyncio
+async def test_multipart_upload_keeps_caller_stream_open():
+    from io import BytesIO
+    from balekit import InputFile
+
+    stream = BytesIO(b"upload payload")
+    seen = {}
+
+    async def handler(request):
+        seen["content_type"] = request.headers["content-type"]
+        seen["body"] = await request.aread()
+        return httpx.Response(200, json={"ok": True, "result": True})
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    client = BaleClient("token", http_client=http)
+
+    assert await client.call(
+        "testUpload",
+        {"document": InputFile(stream, filename="payload.bin", content_type="application/octet-stream")},
+    ) is True
+
+    assert "multipart/form-data" in seen["content_type"]
+    assert b"payload.bin" in seen["body"]
+    assert b"upload payload" in seen["body"]
+    assert not stream.closed
+
+    stream.close()
     await http.aclose()
