@@ -45,6 +45,7 @@ RESULT_REGISTRY = {
     "sendMessage": ResultSpec(Message),
     "forwardMessage": ResultSpec(Message),
     "copyMessage": ResultSpec(MessageId),
+    "deleteMessage": ResultSpec(result_type=bool),
 
     # Media
     "sendPhoto": ResultSpec(Message),
@@ -108,6 +109,10 @@ class BaleClient:
 
     API_BASE = "https://tapi.bale.ai"
     FILE_BASE = "https://tapi.bale.ai/file"
+    BUSINESS_METHODS = frozenset({
+        "getme", "sendmessage", "forwardmessage", "sendphoto",
+        "sendvideo", "sendaudio", "senddocument",
+    })
 
     def __init__(
         self,
@@ -138,6 +143,17 @@ class BaleClient:
             raise RuntimeError(
                 "BaleClient is closed and cannot be used."
             )
+
+    @staticmethod
+    def _query_value(value: Any) -> Any:
+        """Encode values in the form expected by Bale query-string parameters."""
+        if value is None:
+            return None
+        if isinstance(value, bool):
+            return "true" if value else "false"
+        if isinstance(value, (Mapping, list, tuple)):
+            return json.dumps(value, ensure_ascii=False)
+        return value
 
     @staticmethod
     def _multipart_value(value: Any) -> str:
@@ -283,6 +299,9 @@ class BaleClient:
 
         self._ensure_open()
 
+        if not isinstance(method, str):
+            raise TypeError("method must be a string.")
+
         if not isinstance(params, (Mapping, type(None))):
             raise TypeError("params must be a mapping or None.")
 
@@ -298,6 +317,11 @@ class BaleClient:
         if verb not in {"GET", "POST"}:
             raise ValueError(
                 "Bale Bot API supports GET and POST requests."
+            )
+
+        if business and method.casefold() not in self.BUSINESS_METHODS:
+            raise ValueError(
+                f"{method} is not documented as a Bale Business API method."
             )
 
         values = {
@@ -334,14 +358,29 @@ class BaleClient:
                     "File uploads require POST requests."
                 )
 
-            url = self._endpoint(method, business=business)
-
-            verb = http_method.upper()
-
-            if verb not in {"GET", "POST"}:
+            if business and files:
                 raise ValueError(
-                    "Bale Bot API supports GET and POST requests."
+                    "Bale Business API does not support multipart file uploads."
                 )
+
+            if business:
+                media_fields = {
+                    "sendphoto": "photo",
+                    "sendvideo": "video",
+                    "sendaudio": "audio",
+                    "senddocument": "document",
+                }
+                media_field = media_fields.get(method.casefold())
+                media_value = values.get(media_field) if media_field else None
+                if (
+                    isinstance(media_value, str)
+                    and media_value.strip().lower().startswith(("http://", "https://"))
+                ):
+                    raise ValueError(
+                        "Bale Business API supports media by file_id only; URLs are not supported."
+                    )
+
+            url = self._endpoint(method, business=business)
 
             try:
                 if files:
@@ -358,9 +397,14 @@ class BaleClient:
                     )
 
                 elif verb == "GET":
+                    query_values = {
+                        key: self._query_value(value)
+                        for key, value in values.items()
+                        if value is not None
+                    }
                     response = await self._http.get(
                         url,
-                        params=values
+                        params=query_values
                     )
 
                 else:
@@ -410,10 +454,7 @@ class BaleClient:
 
             result = payload.get("result")
 
-            if not business:
-                return self._convert_result(method, result)
-
-            return result
+            return self._convert_result(method, result)
 
         finally:
             for handle in upload_handles:
