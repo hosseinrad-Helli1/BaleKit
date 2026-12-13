@@ -374,7 +374,9 @@ class BaleClient:
                 media_value = values.get(media_field) if media_field else None
                 if (
                     isinstance(media_value, str)
-                    and media_value.strip().lower().startswith(("http://", "https://"))
+                    and media_value.strip().lower().startswith(
+                        ("http://", "https://", "attach://")
+                    )
                 ):
                     raise ValueError(
                         "Bale Business API supports media by file_id only; URLs are not supported."
