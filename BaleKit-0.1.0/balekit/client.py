@@ -441,12 +441,15 @@ class BaleClient:
 
         try:
             response = await self._http.get(url)
-            response.raise_for_status()
-
-            return response.content
-
         except httpx.HTTPError as exc:
             raise BaleNetworkError(str(exc)) from exc
+
+        if not response.is_success:
+            raise BaleResponseError(
+                f"Bale file server returned HTTP {response.status_code}."
+            )
+
+        return response.content
 
 
     async def close(self) -> None:
