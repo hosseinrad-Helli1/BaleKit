@@ -2,6 +2,8 @@ from dataclasses import dataclass
 from enum import Enum
 from collections.abc import Mapping
 
+import pytest
+
 from balekit.types.base import TelegramObject
 
 
@@ -132,3 +134,19 @@ def test_recursive_serialization():
 
     assert result["user"]["name"] == "Ali"
     assert result["users"][0]["name"] == "Reza"
+
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"users": "not-a-list"},
+        {"users": [{"id": 1, "name": None}]},
+        {"settings": {"volume": True}},
+        {"pair": [1]},
+        {"user": None},
+    ],
+)
+def test_invalid_typed_fields_are_rejected(payload):
+    with pytest.raises(TypeError, match="Invalid value"):
+        SampleData.from_dict(payload)
