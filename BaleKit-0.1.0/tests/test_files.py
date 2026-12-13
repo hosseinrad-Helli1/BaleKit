@@ -89,3 +89,38 @@ def test_text_stream_rejection():
 
     with pytest.raises(TypeError):
         file.open()
+
+
+
+def test_input_file_falls_back_for_non_string_stream_name():
+    class NamedBytesIO(BytesIO):
+        @property
+        def name(self):
+            return 123
+
+    stream = NamedBytesIO(b"payload")
+    file = InputFile(stream)
+
+    content, filename, should_close = file.open()
+
+    assert content is stream
+    assert filename == "upload.bin"
+    assert should_close is False
+    stream.close()
+
+
+def test_input_file_normalizes_path_stream_name():
+    class NamedBytesIO(BytesIO):
+        @property
+        def name(self):
+            from pathlib import Path
+            return Path("folder/report.pdf")
+
+    stream = NamedBytesIO(b"payload")
+    file = InputFile(stream)
+
+    _, filename, should_close = file.open()
+
+    assert filename == "report.pdf"
+    assert should_close is False
+    stream.close()
