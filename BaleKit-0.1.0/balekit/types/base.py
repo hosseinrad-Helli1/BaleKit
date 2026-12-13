@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import sys
 from collections.abc import Mapping
 from dataclasses import fields, is_dataclass
 from enum import Enum
@@ -9,35 +8,6 @@ from typing import Any, ClassVar, TypeVar, Union, get_args, get_origin, get_type
 
 
 T = TypeVar("T", bound="TelegramObject")
-
-
-def _get_model_type_hints(cls: type) -> dict[str, Any]:
-    """Resolve model annotations without losing all fields on one bad hint."""
-
-    try:
-        return get_type_hints(cls)
-    except (NameError, TypeError):
-        # Resolve each field independently. On some supported Python versions,
-        # one unresolved forward reference can make get_type_hints() fail for
-        # the entire class, leaving every annotation as a plain string.
-        module = sys.modules.get(cls.__module__)
-        globalns = vars(module) if module is not None else {}
-        localns = dict(vars(cls))
-        localns[cls.__name__] = cls
-
-        hints: dict[str, Any] = {}
-        for field in fields(cls):
-            annotation = field.type
-
-            if isinstance(annotation, str):
-                try:
-                    annotation = eval(annotation, globalns, localns)
-                except (NameError, TypeError, SyntaxError):
-                    annotation = Any
-
-            hints[field.name] = annotation
-
-        return hints
 
 
 def _convert_value(value: Any, target_type: Any) -> Any:
@@ -58,10 +28,14 @@ def _convert_value(value: Any, target_type: Any) -> Any:
             try:
                 converted = _convert_value(value, option)
 
-                if isinstance(option, type) and isinstance(converted, option):
+                # Handle parameterized containers before isinstance(): on
+                # Python 3.10, generic aliases may reach the isinstance path,
+                # where checking against list[T]/tuple[T]/Mapping[K, V] is
+                # invalid and can silently skip a successful conversion.
+                if get_origin(option) is not None:
                     return converted
 
-                if get_origin(option) is not None:
+                if isinstance(option, type) and isinstance(converted, option):
                     return converted
 
                 if option is Any:
@@ -184,7 +158,10 @@ class TelegramObject:
             for field in fields(cls)
             if field.init
         }
-        hints = _get_model_type_hints(cls)
+        try:
+            hints = get_type_hints(cls)
+        except (NameError, TypeError):
+            hints = getattr(cls, "__annotations__", {})
 
         # Convert API field names to Python field names
         api_to_python = {
