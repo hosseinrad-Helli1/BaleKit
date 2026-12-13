@@ -322,3 +322,28 @@ async def test_multipart_upload_keeps_caller_stream_open():
 
     stream.close()
     await http.aclose()
+
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"ok": False, "error_code": "400", "description": "Bad Request"},
+        {"ok": False, "error_code": True, "description": "Bad Request"},
+        {"ok": False, "error_code": 400, "description": []},
+        {"ok": False, "error_code": 400, "parameters": []},
+        {"ok": True},
+    ],
+)
+async def test_malformed_response_envelopes_raise_response_error(payload):
+    async def handler(request):
+        return httpx.Response(200, json=payload)
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    client = BaleClient("token", http_client=http)
+
+    with pytest.raises(BaleResponseError):
+        await client.call("unknownMethod")
+
+    await http.aclose()
