@@ -5,6 +5,7 @@ from balekit.types import (
     WebhookInfo,
     Invoice,
     LabeledPrice,
+    ForumTopic,
 )
 
 
@@ -92,3 +93,19 @@ def test_unknown_fields_preserved():
 
     assert obj.extra_data["extra_field"] == "test"
     assert obj.to_dict()["extra_field"] == "test"
+
+
+
+def test_forum_topic():
+    obj = ForumTopic.from_dict({
+        "message_thread_id": 321,
+        "name": "پشتیبانی",
+    })
+
+    assert isinstance(obj, ForumTopic)
+    assert obj.message_thread_id == 321
+    assert obj.name == "پشتیبانی"
+    assert obj.to_dict() == {
+        "message_thread_id": 321,
+        "name": "پشتیبانی",
+    }
