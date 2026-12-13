@@ -2,11 +2,12 @@ from dataclasses import dataclass
 from enum import Enum
 from collections.abc import Mapping
 import sys
-from typing import get_args, get_origin
+from typing import Union, get_args, get_origin
+from types import UnionType
 
 import pytest
 
-from balekit.types.base import TelegramObject, _get_model_type_hints
+from balekit.types.base import TelegramObject, _get_model_type_hints, _convert_value
 
 
 class SampleStatus(Enum):
@@ -34,13 +35,25 @@ class SampleData(TelegramObject):
 def test_python310_type_hints_diagnostic():
     if sys.version_info[:2] == (3, 10):
         hints = _get_model_type_hints(SampleData)
+        annotation = hints["users"]
+        option = get_args(annotation)[0]
+        direct = _convert_value(
+            [{"id": 1, "name": "Ali"}],
+            option,
+        )
+        union_value = _convert_value(
+            [{"id": 1, "name": "Ali"}],
+            annotation,
+        )
         details = {
-            key: {
-                "annotation": repr(value),
-                "origin": repr(get_origin(value)),
-                "args": repr(get_args(value)),
-            }
-            for key, value in hints.items()
+            "union_origin": repr(get_origin(annotation)),
+            "union_matches": get_origin(annotation) in (Union, UnionType),
+            "union_args": repr(get_args(annotation)),
+            "option": repr(option),
+            "option_origin": repr(get_origin(option)),
+            "direct_conversion": repr(direct),
+            "union_conversion": repr(union_value),
+            "model_subclass": issubclass(SampleUser, TelegramObject),
         }
         pytest.fail(repr(details))
 
