@@ -151,7 +151,7 @@ async def test_nested_model_serialization_in_request():
 @pytest.mark.asyncio
 async def test_get_file_bytes_success():
     async def handler(request):
-        assert request.url.path.endswith("/file/bot/token/documents/file.pdf")
+        assert request.url.path.endswith("/file/bottoken/documents/file.pdf")
         return httpx.Response(200, content=b"file contents")
 
     http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
