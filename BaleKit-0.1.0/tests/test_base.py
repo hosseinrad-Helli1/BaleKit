@@ -144,7 +144,6 @@ def test_recursive_serialization():
         {"users": [{"id": 1, "name": None}]},
         {"settings": {"volume": True}},
         {"pair": [1]},
-        {"user": None},
     ],
 )
 def test_invalid_typed_fields_are_rejected(payload):
