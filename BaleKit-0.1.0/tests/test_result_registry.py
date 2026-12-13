@@ -9,6 +9,7 @@ from balekit.types import (
     MessageId,
     File,
     WebhookInfo,
+    ForumTopic,
 )
 
 
@@ -213,3 +214,14 @@ def test_invalid_primitive_result_type(method, result):
 def test_message_result_rejects_invalid_nested_field_types(result):
     with pytest.raises(BaleResponseError):
         BaleClient._convert_result("sendMessage", result)
+
+
+
+def test_create_forum_topic_returns_typed_model():
+    result = BaleClient._convert_result(
+        "createForumTopic",
+        {"message_thread_id": 321, "name": "پشتیبانی"},
+    )
+
+    assert isinstance(result, ForumTopic)
+    assert result.message_thread_id == 321
