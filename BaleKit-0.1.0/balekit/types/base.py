@@ -1,6 +1,6 @@
-
 from __future__ import annotations
 
+import sys
 from collections.abc import Mapping
 from dataclasses import fields, is_dataclass
 from enum import Enum
@@ -9,6 +9,35 @@ from typing import Any, ClassVar, TypeVar, Union, get_args, get_origin, get_type
 
 
 T = TypeVar("T", bound="TelegramObject")
+
+
+def _get_model_type_hints(cls: type) -> dict[str, Any]:
+    """Resolve model annotations without losing all fields on one bad hint."""
+
+    try:
+        return get_type_hints(cls)
+    except (NameError, TypeError):
+        # Resolve each field independently. On some supported Python versions,
+        # one unresolved forward reference can make get_type_hints() fail for
+        # the entire class, leaving every annotation as a plain string.
+        module = sys.modules.get(cls.__module__)
+        globalns = vars(module) if module is not None else {}
+        localns = dict(vars(cls))
+        localns[cls.__name__] = cls
+
+        hints: dict[str, Any] = {}
+        for field in fields(cls):
+            annotation = field.type
+
+            if isinstance(annotation, str):
+                try:
+                    annotation = eval(annotation, globalns, localns)
+                except (NameError, TypeError, SyntaxError):
+                    annotation = Any
+
+            hints[field.name] = annotation
+
+        return hints
 
 
 def _convert_value(value: Any, target_type: Any) -> Any:
@@ -29,17 +58,13 @@ def _convert_value(value: Any, target_type: Any) -> Any:
             try:
                 converted = _convert_value(value, option)
 
-                if isinstance(option, type):
-                    if isinstance(converted, option):
-                        return converted
-
-                    if issubclass(option, TelegramObject) and isinstance(converted, option):
-                        return converted
-
-                elif get_origin(option) is not None:
+                if isinstance(option, type) and isinstance(converted, option):
                     return converted
 
-                elif option is Any:
+                if get_origin(option) is not None:
+                    return converted
+
+                if option is Any:
                     return converted
 
             except (TypeError, ValueError):
@@ -74,7 +99,9 @@ def _convert_value(value: Any, target_type: Any) -> Any:
         return tuple(value)
 
     # Dictionaries and mappings
-    if origin in (dict, Mapping):
+    if origin is dict or (
+        isinstance(origin, type) and issubclass(origin, Mapping)
+    ):
         key_type, value_type = args if len(args) == 2 else (Any, Any)
 
         if isinstance(value, Mapping):
@@ -86,7 +113,7 @@ def _convert_value(value: Any, target_type: Any) -> Any:
 
         return value
 
-    # Nested BaleKit models
+    # Nested BaleKit models and enums
     if isinstance(target_type, type):
         if issubclass(target_type, TelegramObject):
             if isinstance(value, Mapping):
@@ -157,11 +184,7 @@ class TelegramObject:
             for field in fields(cls)
             if field.init
         }
-
-        try:
-            hints = get_type_hints(cls)
-        except (NameError, TypeError):
-            hints = getattr(cls, "__annotations__", {})
+        hints = _get_model_type_hints(cls)
 
         # Convert API field names to Python field names
         api_to_python = {
