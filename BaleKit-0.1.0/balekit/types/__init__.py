@@ -52,6 +52,7 @@ from .payment import (
 )
 
 from .webapp import WebAppData
+from .forum_topic import ForumTopic, ForumTopicCreated
 
 
 __all__ = [
@@ -94,4 +95,6 @@ __all__ = [
     "LabeledPrice",
     "SuccessfulPayment",
     "WebAppData",
+    "ForumTopic",
+    "ForumTopicCreated",
 ]
