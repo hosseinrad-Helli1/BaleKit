@@ -18,8 +18,9 @@ python -m pip install -e .
 Bale Bot API:
 https://docs.bale.ai/
 
-All API methods, data models, and behaviors in BaleKit
-are implemented based on the official Bale documentation.
+The implemented subset is based on the official Bale documentation. Version
+0.1.0 intentionally focuses on a reliable client, typed core objects, uploads,
+and polling rather than complete coverage of every API method.
 
 ## First request
 
@@ -37,7 +38,9 @@ async def main():
 asyncio.run(main())
 ```
 
-API method names can be called in snake_case (`get_me`) or the documented camelCase (`getMe`). The client also supports `await bot.call("methodName", {...})`.
+API method names can be called in snake_case (`get_me`) or the documented camelCase (`getMe`). The client also supports `await bot.call("methodName", {...})`. Methods without a registered result model still work through this generic interface, but their results remain raw JSON data.
+
+Bale's message formatting is a custom Markdown variant, not standard Markdown. For example, use `*bold*`, `_italic_`, and `[title](https://example.com)`.
 
 ## Polling
 
@@ -110,12 +113,15 @@ BaleKit does not run an HTTP server for webhook delivery yet; the application mu
 - [x] File download foundation
 - [x] Long polling primitive
 - [x] Business API base path support
+- [x] Current documented User capability fields and basic forum-topic metadata
 - [ ] Typed models for the full documented object catalog
 - [ ] Handler/dispatcher and filters
 - [ ] Dedicated typed wrappers and validation for every documented method
 - [ ] Webhook server integration examples and integration tests against Bale
-- [ ] Stickers, media groups and payment helpers with typed payloads
+- [ ] Full forum-topic lifecycle methods and related models
+- [ ] Stickers, media groups and complete payment payload helpers
+- [ ] Sefir bulk-message service integration
 
 ## Scope note
 
-This Python package targets the **Bale Bot HTTP API** documented in the supplied reference, including bot methods, updates, files, stickers, payments and the documented business API path. The Mini App browser-side JavaScript SDK is a separate frontend SDK; BaleKit will model bot-side Mini App objects/data, but will not reimplement the browser JavaScript runtime in Python.
+This Python package targets the **Bale Bot HTTP API** documented in the supplied reference, including bot methods, updates, files, stickers, payments and the documented business API path. The Mini App browser-side JavaScript SDK is a separate frontend SDK; BaleKit models bot-side Mini App objects/data, but does not reimplement the browser JavaScript runtime in Python. The Sefir bulk-message service uses a separate endpoint and organization access key, so it is also outside the Bot API client scope. Forum-topic metadata is represented in core models, but the full topic-management API is deferred.
