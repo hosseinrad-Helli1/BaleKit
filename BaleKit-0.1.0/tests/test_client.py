@@ -1,7 +1,7 @@
 import httpx
 import pytest
 
-from balekit import BaleAPIError, BaleClient
+from balekit import BaleAPIError, BaleClient, BaleNetworkError, BaleResponseError
 
 from dataclasses import dataclass
 from enum import Enum
@@ -145,5 +145,46 @@ async def test_nested_model_serialization_in_request():
     }
 
     assert "optional_value" not in body["reply_markup"]["buttons"][0]
+
+    await http.aclose()
+
+@pytest.mark.asyncio
+async def test_get_file_bytes_success():
+    async def handler(request):
+        assert request.url.path.endswith("/file/bot/token/documents/file.pdf")
+        return httpx.Response(200, content=b"file contents")
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    client = BaleClient("token", http_client=http)
+
+    assert await client.get_file_bytes("documents/file.pdf") == b"file contents"
+
+    await http.aclose()
+
+
+@pytest.mark.asyncio
+async def test_get_file_bytes_http_error_is_response_error():
+    async def handler(request):
+        return httpx.Response(404, text="Not found")
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    client = BaleClient("token", http_client=http)
+
+    with pytest.raises(BaleResponseError, match="HTTP 404"):
+        await client.get_file_bytes("missing.pdf")
+
+    await http.aclose()
+
+
+@pytest.mark.asyncio
+async def test_get_file_bytes_transport_error_is_network_error():
+    async def handler(request):
+        raise httpx.ConnectError("offline", request=request)
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    client = BaleClient("token", http_client=http)
+
+    with pytest.raises(BaleNetworkError, match="offline"):
+        await client.get_file_bytes("documents/file.pdf")
 
     await http.aclose()
