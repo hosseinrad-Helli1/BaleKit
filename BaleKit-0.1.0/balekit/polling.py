@@ -6,7 +6,7 @@ from collections.abc import AsyncIterator
 from typing import Any
 
 from .client import BaleClient
-from .exceptions import BaleNetworkError
+from .exceptions import BaleNetworkError, BaleResponseError
 from .types.update import Update
 
 
@@ -19,8 +19,19 @@ async def get_updates(
 ) -> list[Update]:
     """Fetch updates and return them as typed Update objects."""
 
+    if isinstance(offset, bool) or (
+        offset is not None and not isinstance(offset, int)
+    ):
+        raise TypeError("offset must be an integer or None.")
+
+    if isinstance(limit, bool) or not isinstance(limit, int):
+        raise TypeError("limit must be an integer.")
+
     if not 1 <= limit <= 100:
         raise ValueError("limit must be between 1 and 100.")
+
+    if isinstance(timeout, bool) or not isinstance(timeout, int):
+        raise TypeError("timeout must be an integer.")
 
     if timeout < 0:
         raise ValueError("timeout cannot be negative.")
@@ -34,7 +45,15 @@ async def get_updates(
         params["offset"] = offset
 
     result = await client.call("getUpdates", params)
-    return result or []
+
+    if not isinstance(result, list) or any(
+        not isinstance(update, Update) for update in result
+    ):
+        raise BaleResponseError(
+            "getUpdates returned data that is not a list of Update objects."
+        )
+
+    return result
 
 
 async def polling(
@@ -54,9 +73,15 @@ async def polling(
     if (
         isinstance(retry_delay, bool)
         or not isinstance(retry_delay, (int, float))
-        or not math.isfinite(retry_delay)
-        or retry_delay < 0
     ):
+        raise ValueError("retry_delay must be a finite non-negative number.")
+
+    try:
+        retry_delay_is_finite = math.isfinite(retry_delay)
+    except OverflowError:
+        retry_delay_is_finite = False
+
+    if not retry_delay_is_finite or retry_delay < 0:
         raise ValueError("retry_delay must be a finite non-negative number.")
 
     while True:
