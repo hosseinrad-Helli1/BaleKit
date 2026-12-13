@@ -176,3 +176,20 @@ def test_callback_query_from_alias():
 
     assert "from" in data
     assert "from_user" not in data
+
+
+
+def test_user_current_bot_capability_fields():
+    user = User.from_dict({
+        "id": 123,
+        "is_bot": True,
+        "first_name": "TestBot",
+        "has_main_web_app": True,
+        "has_topics_enabled": True,
+        "allows_users_to_create_topics": False,
+    })
+
+    assert user.has_main_web_app is True
+    assert user.has_topics_enabled is True
+    assert user.allows_users_to_create_topics is False
+    assert user.to_dict()["has_topics_enabled"] is True
