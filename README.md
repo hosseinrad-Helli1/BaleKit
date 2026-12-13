@@ -2,7 +2,7 @@
 
 **A toolkit for building and managing Bale projects with Python**
 
-BaleKit is a Python library project designed to provide reusable tools and utilities for working with the Bale platform.
+BaleKit is a Python library designed to provide reusable tools and utilities for working with the Bale platform.
 
 The goal of this project is to make development more organized, accessible, and efficient by bringing useful components together in one place.
 
@@ -18,11 +18,9 @@ Whether you are experimenting, learning, or developing a larger project, this re
 
 - Organized and reusable code structure
 - Python-based development
-- Designed with simplicity and readability in mind
+- Simple and readable code
 - Suitable for learning and development
 - Open-source and available for community contributions
-
-*The available features depend on the current implementation of the library.*
 
 ## 📦 Installation
 
@@ -38,7 +36,7 @@ Move into the project directory:
 cd BaleKit
 ```
 
-Install the required dependencies, if applicable:
+Install dependencies (if a `requirements.txt` file is provided):
 
 ```bash
 pip install -r requirements.txt
@@ -48,19 +46,19 @@ pip install -r requirements.txt
 
 After downloading the project, explore its source files and examples to understand how the library is organized and how its components can be used.
 
-Usage examples and implementation details can be added here as the project develops.
+Usage examples and implementation details will be added as the project develops.
 
 ## 📁 Project Structure
 
 The repository contains the library's source code and related resources.
 
-You can browse the files and directories directly on GitHub to explore the implementation.
+Browse the files and directories directly on GitHub to explore the implementation.
 
-## 🛠️ Development
+## 🛠️ Contributing
 
 Contributions, suggestions, bug reports, and improvements are welcome.
 
-If you find an issue or have an idea to improve the project, feel free to open an issue or submit a pull request.
+If you have an idea to improve the project, feel free to open an issue or submit a pull request.
 
 ## 📄 License
 
@@ -74,6 +72,4 @@ GitHub: [@hosseinrad-Helli1](https://github.com/hosseinrad-Helli1)
 
 ---
 
-\<p align="center">
-&#x20; \<b>BaleKit — Building better tools, one step at a time.\</b>
-\</p>
+**BaleKit — Building better tools, one step at a time.**
