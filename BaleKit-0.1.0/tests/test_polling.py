@@ -124,3 +124,51 @@ async def test_polling_rejects_negative_retry_delay():
 
     with pytest.raises(ValueError, match="retry_delay"):
         await anext(updates)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"offset": True},
+        {"offset": 1.5},
+        {"limit": True},
+        {"limit": 1.5},
+        {"timeout": True},
+        {"timeout": 1.5},
+    ],
+)
+async def test_get_updates_rejects_non_integer_parameters(kwargs):
+    with pytest.raises(TypeError):
+        await get_updates(FakeClient([]), **kwargs)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"limit": 0},
+        {"limit": 101},
+        {"timeout": -1},
+    ],
+)
+async def test_get_updates_rejects_out_of_range_parameters(kwargs):
+    with pytest.raises(ValueError):
+        await get_updates(FakeClient([]), **kwargs)
+
+
+@pytest.mark.asyncio
+async def test_get_updates_rejects_untyped_results():
+    client = FakeClient([[{"update_id": 1}]])
+
+    with pytest.raises(BaleResponseError, match="list of Update objects"):
+        await get_updates(client)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("retry_delay", [True, float("nan"), float("inf"), -0.1, 10**1000])
+async def test_polling_rejects_invalid_retry_delay(retry_delay):
+    updates = polling(FakeClient([]), retry_delay=retry_delay)
+
+    with pytest.raises(ValueError, match="retry_delay"):
+        await anext(updates)
