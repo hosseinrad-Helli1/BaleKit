@@ -74,8 +74,18 @@ class InputFile:
         if getattr(self.source, "closed", False):
             raise ValueError("File object is closed.")
 
+        filename = self.filename
+        if filename is None:
+            filename = getattr(self.source, "name", None)
+
+        if isinstance(filename, Path):
+            filename = filename.name
+
+        if not isinstance(filename, str) or not filename.strip():
+            filename = "upload.bin"
+
         return (
             self.source,
-            self.filename or getattr(self.source, "name", "upload.bin"),
+            filename,
             False
         )
