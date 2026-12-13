@@ -72,11 +72,23 @@ A string passed as `photo`, `document`, etc. is sent as a Bale `file_id` or URL.
 
 ## Business API
 
-The official documentation describes a separate base path for business API methods. Use:
+The official documentation describes a separate base path for Business API methods. BaleKit currently permits only the seven methods documented for that endpoint:
+
+- `getMe`
+- `sendMessage`
+- `forwardMessage`
+- `sendPhoto`
+- `sendVideo`
+- `sendAudio`
+- `sendDocument`
+
+Use the `business=True` option:
 
 ```python
 await bot.call("sendMessage", {"chat_id": 123, "text": "سلام"}, business=True)
 ```
+
+Business API media parameters currently accept an existing Bale `file_id` only. URL-based media and multipart uploads are rejected, matching the documented Business API restrictions. Successful results use the same typed conversion as regular Bot API methods.
 
 ## Webhook
 
