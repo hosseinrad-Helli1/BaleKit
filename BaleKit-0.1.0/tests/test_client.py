@@ -347,3 +347,22 @@ async def test_malformed_response_envelopes_raise_response_error(payload):
         await client.call("unknownMethod")
 
     await http.aclose()
+
+
+
+@pytest.mark.asyncio
+async def test_business_api_rejects_attach_reference():
+    async def handler(request):
+        raise AssertionError("The request must be rejected before transport.")
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    client = BaleClient("token", http_client=http)
+
+    with pytest.raises(ValueError, match="file_id only"):
+        await client.send_photo(
+            chat_id=1,
+            photo="attach://some_file",
+            business=True,
+        )
+
+    await http.aclose()
