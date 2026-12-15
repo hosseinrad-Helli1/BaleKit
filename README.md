@@ -1,75 +1,138 @@
-# BaleKit
+# BaleNex
 
-**A toolkit for building and managing Bale projects with Python**
+An async-first Python library for the Bale Bot API.
 
-BaleKit is a Python library designed to provide reusable tools and utilities for working with the Bale platform.
+This is the first foundation release (`0.1.0`). It provides the core async client and foundational API access; it does not yet include a dedicated typed wrapper for every documented Bale API method.
 
-The goal of this project is to make development more organized, accessible, and efficient by bringing useful components together in one place.
+## Requirements
 
----
+- Python 3.10+
+- `httpx`
 
-## ✨ Overview
+## Installation
 
-BaleKit aims to provide a structured foundation for developers who want to build projects related to Bale.
-
-Whether you are experimenting, learning, or developing a larger project, this repository can serve as a starting point and a place for reusable code.
-
-## 🚀 Features
-
-- Organized and reusable code structure
-- Python-based development
-- Simple and readable code
-- Suitable for learning and development
-- Open-source and available for community contributions
-
-## 📦 Installation
-
-Clone the repository:
+Install BaleNex from PyPI:
 
 ```bash
-git clone https://github.com/hosseinrad-Helli1/BaleKit.git
+python -m pip install balenex
 ```
 
-Move into the project directory:
+For local development, install the project in editable mode:
 
 ```bash
-cd BaleKit
+python -m pip install -e ".[dev]"
 ```
 
-Install dependencies (if a `requirements.txt` file is provided):
+## Official Documentation
 
-```bash
-pip install -r requirements.txt
+Bale Bot API documentation:
+
+https://docs.bale.ai/
+
+BaleNex's implemented features are based on the official Bale Bot API documentation. The current implementation status is listed below.
+
+## First request
+
+```python
+import asyncio
+from balenex import BaleClient
+
+
+async def main():
+    async with BaleClient("YOUR_BALE_TOKEN") as bot:
+        me = await bot.get_me()
+        print(me)
+
+        message = await bot.send_message(
+            chat_id=123456789,
+            text="سلام از BaleNex",
+        )
+        print(message)
+
+
+asyncio.run(main())
 ```
 
-## 💻 Usage
+API method names can be called in snake_case (`get_me`) or the documented camelCase (`getMe`). The client also supports generic method access:
 
-After downloading the project, explore its source files and examples to understand how the library is organized and how its components can be used.
+```python
+await bot.call("methodName", {...})
+```
 
-Usage examples and implementation details will be added as the project develops.
+## Polling
 
-## 📁 Project Structure
+```python
+import asyncio
+from balenex import BaleClient, polling
 
-The repository contains the library's source code and related resources.
 
-Browse the files and directories directly on GitHub to explore the implementation.
+async def main():
+    async with BaleClient("YOUR_BALE_TOKEN") as bot:
+        async for update in polling(bot, timeout=30):
+            print(update)
 
-## 🛠️ Contributing
 
-Contributions, suggestions, bug reports, and improvements are welcome.
+asyncio.run(main())
+```
 
-If you have an idea to improve the project, feel free to open an issue or submit a pull request.
+The polling generator advances the offset after the consumer resumes from each yielded update. The consumer should finish processing an update before requesting the next one.
 
-## 📄 License
+## Uploading a file
 
-Please check the repository for license information and usage permissions.
+```python
+from balenex import BaleClient, InputFile
 
-## 👨‍💻 Author
+# Inside an async function:
+async with BaleClient("YOUR_BALE_TOKEN") as bot:
+    await bot.send_document(
+        chat_id=123456789,
+        document=InputFile("report.pdf"),
+        caption="گزارش",
+    )
+```
 
-**Hossein Rad**
+A string passed as `photo`, `document`, or another file parameter is sent as a Bale `file_id` or URL. Use `InputFile` to upload a local file.
 
-GitHub: [@hosseinrad-Helli1](https://github.com/hosseinrad-Helli1)
+## Business API
 
----
+The official documentation describes a separate base path for Business API methods. Use the `business=True` option:
 
-**BaleKit — Building better tools, one step at a time.**
+```python
+await bot.call(
+    "sendMessage",
+    {"chat_id": 123, "text": "سلام"},
+    business=True,
+)
+```
+
+## Webhook
+
+The low-level webhook API methods are available:
+
+```python
+await bot.set_webhook(url="https://example.com/bale")
+await bot.get_webhook_info()
+await bot.delete_webhook()
+```
+
+BaleNex does not run an HTTP server for webhook delivery yet. Your application must provide the HTTPS endpoint and pass received update JSON to its own handlers.
+
+## Current implementation status
+
+- [x] Async HTTP client, GET/POST, JSON and multipart upload foundation
+- [x] API error and network error mapping
+- [x] Generic method access in snake_case and camelCase
+- [x] File download foundation
+- [x] Long polling primitive
+- [x] Business API base path support
+- [ ] Typed models for the full documented object catalog
+- [ ] Handler/dispatcher and filters
+- [ ] Dedicated typed wrappers and validation for every documented method
+- [ ] Webhook server integration examples and integration tests against Bale
+- [ ] Typed helpers for stickers, media groups and payments
+
+## Scope
+
+BaleNex targets the Bale Bot HTTP API. Its current release focuses on the async client and foundational API access described in the implementation status above. Support for additional API features, including more complete typed models and helpers for stickers, media groups and payments, may be added in future releases.
+
+The Mini App browser-side JavaScript SDK is a separate frontend SDK. BaleNex may model bot-side Mini App objects and data, but it does not reimplement the browser JavaScript runtime in Python.
