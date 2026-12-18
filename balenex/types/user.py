@@ -14,3 +14,4 @@ class User(TelegramObject):
     last_name: str | None = None
     username: str | None = None
     language_code: str | None = None
+    can_join_groups: bool | None = None
