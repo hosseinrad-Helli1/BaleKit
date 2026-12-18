@@ -6,7 +6,7 @@ from .files import InputFile
 from .polling import get_updates, polling
 from .types import TelegramObject, Update
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "BaleClient", "InputFile", "BaleNexError", "BaleAPIError",
