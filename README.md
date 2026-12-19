@@ -2,7 +2,9 @@
 
 An async-first Python library for the Bale Bot API.
 
-This branch contains development work for the upcoming `0.2.0` release. It extends the `0.1.0` foundation, but is not published to PyPI yet and does not include a dedicated typed wrapper for every documented Bale API method.
+BaleNex 0.2.0 extends the 0.1.0 foundation with additional API response handling, bot profile methods, and improvements to the async client.
+
+The library provides generic access to Bale Bot API methods, long polling, file uploads, and Business API support.
 
 ## Requirements
 
