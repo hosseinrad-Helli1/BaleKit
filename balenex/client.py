@@ -34,6 +34,13 @@ class ResultSpec:
 RESULT_REGISTRY = {
     # Basic methods
     "getMe": ResultSpec(User),
+    "setMySettings": ResultSpec(result_type=bool),
+    "setMyName": ResultSpec(result_type=bool),
+    "setMyDescription": ResultSpec(result_type=bool),
+    "setMyProfilePhoto": ResultSpec(result_type=bool),
+    "removeMyProfilePhoto": ResultSpec(result_type=bool),
+    # getMyName and getMyDescription keep their raw results until their
+    # response schemas are confirmed in the current official documentation.
     "getChat": ResultSpec(ChatFullInfo),
     "getChatMember": ResultSpec(ChatMember),
     "getChatAdministrators": ResultSpec(ChatMember, is_list=True),
@@ -53,6 +60,7 @@ RESULT_REGISTRY = {
     "sendVideo": ResultSpec(Message),
     "sendAnimation": ResultSpec(Message),
     "sendVoice": ResultSpec(Message),
+    "sendSticker": ResultSpec(Message),
     "sendMediaGroup": ResultSpec(Message, is_list=True),
 
     # Other message methods

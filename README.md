@@ -2,7 +2,7 @@
 
 An async-first Python library for the Bale Bot API.
 
-This is the first foundation release (`0.1.0`). It provides the core async client and foundational API access; it does not yet include a dedicated typed wrapper for every documented Bale API method.
+This branch contains development work for the upcoming `0.2.0` release. It extends the `0.1.0` foundation, but is not published to PyPI yet and does not include a dedicated typed wrapper for every documented Bale API method.
 
 ## Requirements
 
@@ -117,6 +117,17 @@ await bot.delete_webhook()
 
 BaleNex does not run an HTTP server for webhook delivery yet. Your application must provide the HTTPS endpoint and pass received update JSON to its own handlers.
 
+## Recently added Bale Bot API methods
+
+The development branch adds response handling for these methods announced in the Bale Bot API update:
+
+- `sendSticker` — converts a successful result to a `Message` model.
+- `setMySettings`, `setMyName`, `setMyDescription`, `setMyProfilePhoto`, and `removeMyProfilePhoto` — validate boolean results.
+- `getMyName` and `getMyDescription` remain available through dynamic method access; their results are currently returned as raw data.
+- `User` now includes the `can_join_groups` field returned by `getMe`, when present.
+
+These methods can be called using snake_case or camelCase names, or through `call()`. Their complete parameter schemas are not yet enforced by dedicated wrappers. The new sticker/TGS flow still needs end-to-end verification against Bale's live API before being described as fully validated.
+
 ## Current implementation status
 
 - [x] Async HTTP client, GET/POST, JSON and multipart upload foundation
@@ -129,7 +140,10 @@ BaleNex does not run an HTTP server for webhook delivery yet. Your application m
 - [ ] Handler/dispatcher and filters
 - [ ] Dedicated typed wrappers and validation for every documented method
 - [ ] Webhook server integration examples and integration tests against Bale
-- [ ] Typed helpers for stickers, media groups and payments
+- [x] Basic response handling for the newly announced sticker and bot-profile methods
+- [ ] Full typed wrappers and parameter validation for the new bot settings/profile methods
+- [ ] End-to-end verification of animated TGS sticker uploads
+- [ ] Typed helpers for media groups and payments
 
 ## Scope
 
